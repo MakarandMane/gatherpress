@@ -13,6 +13,11 @@ import { store as coreStore } from '@wordpress/core-data';
  */
 import { EVENT_REST_API } from '../../helpers/namespace';
 import { getFromConfig } from '../../helpers/editor-settings';
+import {
+	getAddedUsers,
+	getRemovedAttendees,
+	mapUsersToSuggestions,
+} from '../../helpers/rsvp-utils';
 
 /**
  * Component for displaying and managing RSVP responses.
@@ -91,18 +96,8 @@ const RsvpManager = ( { defaultStatus, setDefaultStatus } ) => {
 		'gatherpress',
 	);
 
-	/**
-	 * Reduces the userList to an object mapping usernames to user objects.
-	 * This provides convenient lookup from username to full user data.
-	 */
-	const userSuggestions =
-		( canAddMembers ? userList : [] )?.reduce(
-			( accumulator, user ) => ( {
-				...accumulator,
-				[ user.username ]: user,
-			} ),
-			{},
-		) ?? {};
+	// Lookup from username to full user data, for the members that can be added.
+	const userSuggestions = mapUsersToSuggestions( canAddMembers ? userList : [] );
 
 	/**
 	 * Updates the RSVP status for a user attending the given event.
@@ -150,23 +145,14 @@ const RsvpManager = ( { defaultStatus, setDefaultStatus } ) => {
 	const changeRsvp = async ( tokens ) => {
 		// Adding some new attendees.
 		if ( tokens.length > attendees.length ) {
-			tokens.forEach( ( token ) => {
-				if ( ! userSuggestions[ token ] ) {
-					return;
-				}
-
-				// We have a new user to add to the attendees list.
-				updateRsvpStatus( userSuggestions[ token ].id, defaultStatus );
-			} );
+			getAddedUsers( tokens, userSuggestions ).forEach( ( user ) =>
+				updateRsvpStatus( user.id, defaultStatus ),
+			);
 		} else {
 			// Removing attendees.
-			attendees.forEach( ( attendee ) => {
-				if (
-					false === tokens.some( ( item ) => item.id === attendee.userId )
-				) {
-					updateRsvpStatus( attendee.userId, 'no_status' );
-				}
-			} );
+			getRemovedAttendees( attendees, tokens ).forEach( ( attendee ) =>
+				updateRsvpStatus( attendee.userId, 'no_status' ),
+			);
 		}
 	};
 
