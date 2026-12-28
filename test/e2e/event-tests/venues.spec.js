@@ -99,6 +99,22 @@ test.describe( 'Venues', () => {
 		await visitor.context().close();
 	} );
 
+	test( 'an organizer starts an event from a venue, with the venue chosen', async ( { page } ) => {
+		const name = `Community Hall ${ suffix }`;
+
+		await createVenue( requestUtils, { title: name, address: '3 Park Road' } );
+		await answerAddressLookups( page );
+		await page.goto( `/wp-admin/edit.php?post_type=gatherpress_venue&s=${ suffix }` );
+
+		const row = page.getByRole( 'row' ).filter( { hasText: name } );
+
+		await row.hover();
+		await row.getByRole( 'link', { name: `Create Event at “${ name }”` } ).click();
+		await page.getByRole( 'option', { name: 'Event with RSVP' } ).click();
+		await openPanel( page, 'Venue settings' );
+		await expect( page.getByRole( 'combobox', { name: 'Choose a Venue' } ) ).toHaveValue( name );
+	} );
+
 	test( 'an organizer moves an event to another venue', async ( { page, browser } ) => {
 		const library = await createVenue( requestUtils, { title: `Library ${ suffix }`, address: '1 Book Road' } );
 

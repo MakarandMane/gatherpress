@@ -97,6 +97,7 @@ final class Setup {
 		Admin_List::get_instance();
 		Map_Setup::get_instance();
 		Meta::get_instance();
+		New_Event::get_instance();
 		Visibility::get_instance();
 	}
 

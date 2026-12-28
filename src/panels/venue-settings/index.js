@@ -18,6 +18,7 @@ import { usePostTypeLabel } from '../../helpers/editor';
 import VenueInformationPanel from './venue-information';
 import { VenuePluginDocumentSettings } from './slot';
 import VenuePluginFill from './fill';
+import './new-event';
 
 /**
  * VenueSettings Component

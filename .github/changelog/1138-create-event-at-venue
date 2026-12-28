@@ -1,0 +1,4 @@
+Significance: minor
+Type: added
+
+A published venue has a Create Event link in the venues list, and one after it is published, that opens a new event with the venue already chosen.

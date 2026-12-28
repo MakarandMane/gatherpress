@@ -12,6 +12,7 @@ use GatherPress\Core\Event;
 use GatherPress\Core\Setup as Core_Setup;
 use GatherPress\Core\Venue\Map\Setup as Map_Setup;
 use GatherPress\Core\Venue\Meta;
+use GatherPress\Core\Venue\New_Event;
 use GatherPress\Core\Venue\Setup;
 use GatherPress\Core\Venue\Visibility;
 use GatherPress\Core\Venue;
@@ -68,6 +69,11 @@ class Test_Setup extends Base {
 			Visibility::class,
 			Visibility::get_instance(),
 			'Venue\Visibility must be instantiated so hidden venues stay hidden.'
+		);
+		$this->assertInstanceOf(
+			New_Event::class,
+			New_Event::get_instance(),
+			'Venue\New_Event must be instantiated so a venue can start an event.'
 		);
 	}
 
