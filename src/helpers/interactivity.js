@@ -4,6 +4,11 @@
 import { store } from '@wordpress/interactivity';
 import { speak } from '@wordpress/a11y';
 
+/**
+ * Internal dependencies
+ */
+import { getVisibleElements } from './dom-utils';
+
 const { state: gatherPressState } = store( 'gatherpress' );
 
 /**
@@ -552,16 +557,7 @@ export function manageFocusTrap( focusableElements ) {
 		return () => {}; // Return an empty cleanup function if no elements.
 	}
 
-	const isElementVisible = ( element ) => {
-		return (
-			null !== element.offsetParent && // Excludes elements with `display: none`.
-			'hidden' !== window.getComputedStyle( element ).visibility && // Excludes elements with `visibility: hidden`.
-			'0' !== window.getComputedStyle( element ).opacity // Excludes fully transparent elements.
-		);
-	};
-
-	// Filter out hidden elements.
-	const visibleFocusableElements = focusableElements.filter( isElementVisible );
+	const visibleFocusableElements = getVisibleElements( focusableElements );
 
 	if ( 0 === visibleFocusableElements.length ) {
 		return () => {}; // No visible elements, no trap needed.

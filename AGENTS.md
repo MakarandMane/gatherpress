@@ -760,41 +760,7 @@ The full release runbook lives at [`docs/contributor/release-process.md`](docs/c
 
 #### High Priority - Extract & Test
 
-1. **Extract DOM utilities from `src/helpers/interactivity.js`**
-
-   Create new file: `src/helpers/dom-utils.js`
-
-   Extract the following for better testability:
-
-   ```javascript
-   /**
-    * Checks if a DOM element is visible.
-    *
-    * @param {HTMLElement} element - The element to check.
-    * @return {boolean} True if the element is visible, false otherwise.
-    */
-   export function isElementVisible(element) {
-       return (
-           null !== element.offsetParent &&
-           'hidden' !== window.getComputedStyle(element).visibility &&
-           '0' !== window.getComputedStyle(element).opacity
-       );
-   }
-
-   /**
-    * Filters an array of elements to only visible ones.
-    *
-    * @param {HTMLElement[]} elements - Array of elements to filter.
-    * @return {HTMLElement[]} Array of visible elements.
-    */
-   export function getVisibleElements(elements) {
-       return Array.from(elements).filter(isElementVisible);
-   }
-   ```
-
-   Then update `manageFocusTrap()` in `interactivity.js` to use the extracted function.
-
-2. **Extract RSVP utilities from `src/blocks/rsvp-response/rsvp-manager.js`**
+1. **Extract RSVP utilities from `src/blocks/rsvp-response/rsvp-manager.js`**
 
    Create new file: `src/helpers/rsvp-utils.js`
 
@@ -855,7 +821,7 @@ The full release runbook lives at [`docs/contributor/release-process.md`](docs/c
    - `initPostContext()` - Pure state transformation
    - `getNonce()` - Async with caching (test with mocks)
    - `sendRsvpApiRequest()` - Complex API logic
-   - `manageFocusTrap()` - Focus management
+   - `manageFocusTrap()` - Focus management (its visibility check is `isElementVisible()` in `src/helpers/dom-utils.js`)
    - `setupCloseHandlers()` - Event handler setup
 
 2. **Extract validation logic from components**
