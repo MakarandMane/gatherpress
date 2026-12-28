@@ -101,6 +101,7 @@ class Test_Setup extends Base {
 			'gatherpress/dropdown',
 			'gatherpress/dropdown-item',
 			'gatherpress/event-date',
+			'gatherpress/event-duration',
 			'gatherpress/form-field',
 			'gatherpress/map',
 			'gatherpress/modal',

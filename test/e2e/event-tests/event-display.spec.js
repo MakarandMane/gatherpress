@@ -49,6 +49,34 @@ test.describe( 'Event display', () => {
 
 	test.afterAll( () => requestUtils.request.dispose() );
 
+	test( 'shows a visitor how long the event lasts, and follows a new end in the editor', async ( { page, browser } ) => {
+		eventId = await createEvent( requestUtils, {
+			title: `Event duration ${ Date.now() }`,
+			content: '<!-- wp:gatherpress/event-duration /-->',
+		} );
+
+		const visitor = await openAs( browser, test.info().project.use.baseURL, `/?p=${ eventId }` );
+
+		await expect( visitor.locator( '.wp-block-gatherpress-event-duration time' ) ).toHaveText( '2 hours' );
+		await expect( visitor.locator( '.wp-block-gatherpress-event-duration time' ) ).toHaveAttribute(
+			'datetime',
+			'PT2H',
+		);
+		await visitor.context().close();
+
+		await page.goto( `/wp-admin/post.php?post=${ eventId }&action=edit` );
+		await page.waitForFunction( () => window.wp?.data?.select( 'gatherpress/datetime' )?.getDateTimeEnd() );
+		await page.evaluate( () => {
+			const store = window.wp.data.select( 'gatherpress/datetime' );
+			const end = store.getDateTimeEnd().replace( /\d{2}:\d{2}:\d{2}$/, '21:30:00' );
+
+			window.wp.data.dispatch( 'gatherpress/datetime' ).setDateTimeEnd( end );
+		} );
+		await expect(
+			page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( '.wp-block-gatherpress-event-duration' ),
+		).toHaveText( '3 hours and 30 minutes' );
+	} );
+
 	test( 'shows a visitor when the event is, and offers it for their calendar', async ( { browser } ) => {
 		eventId = await createEvent( requestUtils, {
 			title: `Event display ${ Date.now() }`,

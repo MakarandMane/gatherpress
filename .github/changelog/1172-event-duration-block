@@ -1,0 +1,4 @@
+Significance: minor
+Type: added
+
+New Event Duration block shows how long an event lasts, such as 2 hours and 30 minutes, and follows the event's dates as they change in the editor.

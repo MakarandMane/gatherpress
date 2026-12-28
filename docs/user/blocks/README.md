@@ -22,6 +22,8 @@ See details on [Creating and managing events](../creating-and-managing-events.md
 
 [Event Date](./event-date.md)
 
+[Event Duration](./event-duration.md)
+
 [Venue](./venue-v2/README.md)
 
 [Online Event](./online-event.md)

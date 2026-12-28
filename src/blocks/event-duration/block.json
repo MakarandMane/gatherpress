@@ -1,0 +1,49 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gatherpress/event-duration",
+	"version": "1.0.0",
+	"title": "Event Duration",
+	"category": "gatherpress",
+	"icon": "backup",
+	"example": {
+		"viewportWidth": 350
+	},
+	"description": "Displays how long an event lasts, such as 2 hours.",
+	"usesContext": [ "postId", "postType", "queryId", "gatherpress/occurrence" ],
+	"attributes": {},
+	"supports": {
+		"gatherpress": {
+			"postIdOverride": true
+		},
+		"html": false,
+		"color": {
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"textAlign": true,
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalTextDecoration": true,
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
+		}
+	},
+	"textdomain": "gatherpress",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}
