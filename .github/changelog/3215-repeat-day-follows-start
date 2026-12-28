@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+When the first date of a repeating event that has not started moves, the Repeat schedule panel now shows the day the save will keep, and a day the organizer picks in the panel is saved as picked.

@@ -823,6 +823,92 @@ export function datesChanged( savedJson, editedJson ) {
 }
 
 /**
+ * The `ordinal_weekday` values a date is: its nth weekday of the month, and the last one if it is.
+ *
+ * Mirrors `Pattern::ordinals()`. A fifth weekday is only ever the last.
+ *
+ * @since TBD
+ *
+ * @param {string} date A date, as `YYYY-MM-DD` or a datetime starting with it.
+ *
+ * @return {Array<Array>} The values, such as `[ [ 4, 'TH' ], [ -1, 'TH' ] ]`.
+ */
+function ordinalsOf( date ) {
+	const day = moment( date.slice( 0, 10 ) );
+	const weekday = weekdayOf( date );
+	const nth = Math.ceil( day.date() / 7 );
+	const values = 5 === nth ? [] : [ [ nth, weekday ] ];
+
+	if ( day.date() + 7 > day.daysInMonth() ) {
+		values.push( [ -1, weekday ] );
+	}
+
+	return values;
+}
+
+/**
+ * A pattern whose day was taken from the first date, moved with a new first date.
+ *
+ * Mirrors `Pattern::follow_start()`, which a save applies to the saved pattern
+ * of a series that hasn't started when only its dates change. A weekly pattern
+ * on the old first date's weekday, or a monthly one on its day or nth weekday,
+ * moves to the new date. A day the author picked apart from the first date's stays.
+ *
+ * @since TBD
+ *
+ * @param {Object|null} pattern The pattern.
+ * @param {string}      before  The first date it was given for, as `YYYY-MM-DD` or a datetime starting with it.
+ * @param {string}      after   The new first date.
+ *
+ * @return {Object|null} The pattern, its day moved where it was the first date's.
+ */
+export function followStart( pattern, before, after ) {
+	if ( ! pattern || ! before || ! after ) {
+		return pattern;
+	}
+
+	const next = { ...pattern };
+	const weekdays = ( pattern.weekdays ?? [] ).map( ( code ) => String( code ).toUpperCase() );
+	const ordinal = pattern.ordinal_weekday;
+	const same = ( a, b ) => JSON.stringify( a ) === JSON.stringify( b );
+
+	if ( 1 === weekdays.length && weekdayOf( before ) === weekdays[ 0 ] ) {
+		next.weekdays = [ weekdayOf( after ) ];
+	}
+
+	if ( moment( before.slice( 0, 10 ) ).date() === pattern.month_day ) {
+		next.month_day = moment( after.slice( 0, 10 ) ).date();
+	}
+
+	if ( Array.isArray( ordinal ) && ordinalsOf( before ).some( ( value ) => same( value, ordinal ) ) ) {
+		// The same way of counting: the last weekday stays the last where the new date is the last.
+		const counts = ordinalsOf( after );
+
+		next.ordinal_weekday = -1 === ordinal[ 0 ] && counts[ 1 ] ? counts[ 1 ] : counts[ 0 ];
+	}
+
+	return next;
+}
+
+/**
+ * The saved first date in the saved `gatherpress_datetime` meta.
+ *
+ * @since TBD
+ *
+ * @param {string|undefined} savedJson The saved meta.
+ *
+ * @return {string} The start, or an empty string when there is none or it can't be read.
+ */
+export function savedStartOf( savedJson ) {
+	try {
+		return ( savedJson && JSON.parse( savedJson )?.dateTimeStart ) || '';
+	} catch {
+		// Unreadable meta gives no first date to follow from.
+		return '';
+	}
+}
+
+/**
  * Whether a saved event was published and its saved start has passed.
  *
  * The saved state decides, as on the server, so the first publish of an

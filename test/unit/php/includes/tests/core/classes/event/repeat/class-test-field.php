@@ -3322,6 +3322,73 @@ class Test_Field extends Base {
 	}
 
 	/**
+	 * A pattern sent with moved dates is stored as sent, even on the day the old first date gave (#3215).
+	 *
+	 * @since TBD
+	 *
+	 * @covers ::validate
+	 * @covers ::update_value
+	 * @covers \GatherPress\Core\Event\Repeat\Planner::plan_replace
+	 *
+	 * @return void
+	 */
+	public function test_sent_pattern_keeps_its_day_when_the_dates_move(): void {
+		$post_id = $this->event( 'draft', 7 );
+		$weekday = $this->weekday( $this->day( 7 ) );
+		$moved   = $this->datetime_json( $this->day( 8 ), '20:00:00', '21:30:00' );
+
+		$this->save(
+			$post_id,
+			array( Repeat_Field::FIELD => array( 'pattern' => array( 'frequency' => 'WEEKLY' ) ) )
+		);
+
+		// The Repeat panel sends the pattern with the new dates: a later first date, then the old weekday.
+		$response = $this->save(
+			$post_id,
+			array(
+				'meta'              => array( 'gatherpress_datetime' => $moved ),
+				Repeat_Field::FIELD => array(
+					'pattern' => array(
+						'frequency' => 'WEEKLY',
+						'interval'  => 2,
+						'weekdays'  => array( $weekday ),
+					),
+				),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			$this->day( 8 ),
+			( new Event( $post_id ) )->rules()->all()[0]->starts_on->format( 'Y-m-d' ),
+			'The rule starts on the new first date.'
+		);
+		$this->assertSame(
+			array( $weekday ),
+			$this->schedule( $post_id )['pattern']['weekdays'],
+			'The weekday the author sent stays.'
+		);
+
+		// A monthly day the author sends stays too.
+		$month_day = (int) gmdate( 'j', strtotime( $this->day( 8 ) ) );
+
+		$this->save(
+			$post_id,
+			array(
+				'meta'              => array( 'gatherpress_datetime' => $this->datetime_json( $this->day( 9 ) ) ),
+				Repeat_Field::FIELD => array(
+					'pattern' => array(
+						'frequency' => 'MONTHLY',
+						'month_day' => $month_day,
+					),
+				),
+			)
+		);
+
+		$this->assertSame( $month_day, $this->schedule( $post_id )['pattern']['month_day'] );
+	}
+
+	/**
 	 * A started series, or a schedule the field can't show, isn't replanned when only its occurrences are sent.
 	 *
 	 * @since TBD

@@ -183,6 +183,37 @@ test.describe( 'Recurring events', () => {
 		await expect( selector( visitor ).getByRole( 'link' ) ).toHaveCount( 5 );
 	} );
 
+	test( 'an organizer moves a series that hasn\'t started, and keeps the day the panel shows (#3215)', async ( { page } ) => {
+		await seed();
+		await openSchedule( page, event.eventId );
+
+		const panel = page.getByRole( 'tabpanel', { name: 'Event' } );
+		const pressed = ( day ) => panel.getByRole( 'button', { name: day, exact: true } );
+		const stored = async () =>
+			( await requestUtils.rest( { path: `/wp/v2/gatherpress_events/${ event.eventId }`, params: { context: 'edit' } } ) )
+				.gatherpress_repeat.pattern;
+
+		await expect( panel.getByText( 'Every week on Monday.' ) ).toBeVisible();
+
+		await test.step( 'the Monday it took from the first date moves with it to Thursday', async () => {
+			await moveOccurrence( page, scheduleDay( 3 ).label );
+			await expect( panel.getByText( 'Every week on Thursday.' ) ).toBeVisible();
+			await expect( pressed( 'Thursday' ) ).toHaveAttribute( 'aria-pressed', 'true' );
+			await expect( pressed( 'Monday' ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		} );
+
+		await test.step( 'Mondays picked again are saved as picked, with the Thursday first date, in one save', async () => {
+			await toggleWeekdays( page, [ 'Monday', 'Thursday' ] );
+			await expect( panel.getByText( 'Every week on Monday.' ) ).toBeVisible();
+			await save( page );
+
+			const pattern = await stored();
+
+			expect( pattern.weekdays ).toEqual( [ 'MO' ] );
+			expect( pattern.starts_on ).toBe( scheduleDay( 3 ).iso );
+		} );
+	} );
+
 	test( 'an organizer is told why an event in year 9999 can\'t repeat (#3220)', async ( { page } ) => {
 		const title = `Far future ${ Date.now() }`;
 		const message = "A repeating event's dates can't be after the year 9000. Choose an earlier date.";

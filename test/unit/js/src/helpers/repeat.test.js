@@ -20,6 +20,7 @@ import {
 	editablePattern,
 	formatDate,
 	datesChanged,
+	followStart,
 	hasStarted,
 	intervalLabel,
 	listOf,
@@ -30,6 +31,7 @@ import {
 	onOrdinalWeekday,
 	onWeekday,
 	repeatField,
+	savedStartOf,
 	summarize,
 	summarizeEarlier,
 	timeAndLength,
@@ -421,5 +423,55 @@ describe( 'repeat helpers', () => {
 
 		useSelect.mockImplementation( ( callback ) => callback( () => ( {} ) ) );
 		expect( useIsStartedSeries() ).toBe( false );
+	} );
+
+	it( 'follows a moved first date like Pattern::follow_start()', () => {
+		const monday = '2027-03-01 19:00:00';
+		const moved = '2027-03-09 19:00:00';
+		const last = '2027-03-29';
+
+		expect( followStart( { weekdays: [ 'MO' ] }, monday, moved ).weekdays ).toEqual( [ 'TU' ] );
+		// Lowercase, as the server's Rule accepts it.
+		expect( followStart( { weekdays: [ 'mo' ] }, monday, moved ).weekdays ).toEqual( [ 'TU' ] );
+		// A day picked apart from the first date stays.
+		expect( followStart( { weekdays: [ 'WE' ] }, monday, moved ).weekdays ).toEqual( [ 'WE' ] );
+		// Several days were picked, so they stay.
+		expect( followStart( { weekdays: [ 'MO', 'TH' ] }, monday, moved ).weekdays ).toEqual( [ 'MO', 'TH' ] );
+		expect( followStart( { month_day: 1 }, monday, moved ).month_day ).toBe( 9 );
+		expect( followStart( { month_day: 15 }, monday, moved ).month_day ).toBe( 15 );
+		// The first Monday becomes the second Tuesday.
+		expect( followStart( { ordinal_weekday: [ 1, 'MO' ] }, monday, moved ).ordinal_weekday ).toEqual( [ 2, 'TU' ] );
+		// An nth weekday the old date isn't stays.
+		expect( followStart( { ordinal_weekday: [ 3, 'FR' ] }, monday, moved ).ordinal_weekday ).toEqual( [ 3, 'FR' ] );
+		// March 29, 2027 is the fifth and last Monday.
+		expect( followStart( { ordinal_weekday: [ -1, 'MO' ] }, last, '2027-03-30' ).ordinal_weekday )
+			.toEqual( [ -1, 'TU' ] );
+		// Moved to a Tuesday that is both the fourth and the last, it stays the last.
+		expect( followStart( { ordinal_weekday: [ -1, 'MO' ] }, last, '2027-02-23' ).ordinal_weekday )
+			.toEqual( [ -1, 'TU' ] );
+		// Moved to a Monday that is not the last, it counts from the start.
+		expect( followStart( { ordinal_weekday: [ -1, 'MO' ] }, last, '2027-03-08' ).ordinal_weekday )
+			.toEqual( [ 2, 'MO' ] );
+		// A pattern without a day is unchanged, and the one passed isn't changed.
+		const daily = { frequency: 'DAILY' };
+
+		expect( followStart( daily, monday, moved ) ).toEqual( { frequency: 'DAILY' } );
+		expect( followStart( daily, monday, moved ) ).not.toBe( daily );
+	} );
+
+	it( 'leaves a pattern when there is nothing to follow', () => {
+		const pattern = { weekdays: [ 'MO' ] };
+
+		expect( followStart( null, '2027-03-01', '2027-03-09' ) ).toBeNull();
+		expect( followStart( pattern, '', '2027-03-09' ) ).toBe( pattern );
+		expect( followStart( pattern, '2027-03-01', '' ) ).toBe( pattern );
+	} );
+
+	it( 'reads the saved first date from the saved meta', () => {
+		expect( savedStartOf( JSON.stringify( { dateTimeStart: '2027-03-01 19:00:00' } ) ) ).toBe( '2027-03-01 19:00:00' );
+		expect( savedStartOf( JSON.stringify( {} ) ) ).toBe( '' );
+		expect( savedStartOf( 'null' ) ).toBe( '' );
+		expect( savedStartOf( undefined ) ).toBe( '' );
+		expect( savedStartOf( '{not json' ) ).toBe( '' );
 	} );
 } );

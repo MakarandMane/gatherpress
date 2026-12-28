@@ -81,6 +81,14 @@ final class Field {
 	protected WeakMap $plans;
 
 	/**
+	 * The requests whose pattern `follow_moved_dates()` sent, as the saved one, so its day follows the first date.
+	 *
+	 * @since TBD
+	 * @var WeakMap<WP_REST_Request<array<string, mixed>>, bool>
+	 */
+	protected WeakMap $followed;
+
+	/**
 	 * Works out what a save does with the schedule.
 	 *
 	 * @since TBD
@@ -94,8 +102,9 @@ final class Field {
 	 * @since TBD
 	 */
 	protected function __construct() {
-		$this->plans   = new WeakMap();
-		$this->planner = new Planner();
+		$this->plans    = new WeakMap();
+		$this->followed = new WeakMap();
+		$this->planner  = new Planner();
 		$this->setup_hooks();
 	}
 
@@ -199,7 +208,7 @@ final class Field {
 			return $prepared_post;
 		}
 
-		$plan = $this->planner->plan( $post_id, $request );
+		$plan = $this->planner->plan( $post_id, $request, $this->followed[ $request ] ?? false );
 
 		if ( is_wp_error( $plan ) ) {
 			return $plan;
@@ -231,9 +240,10 @@ final class Field {
 		string $field,
 		WP_REST_Request $request
 	): bool|WP_Error {
-		$plan = $this->plans[ $request ] ?? $this->planner->plan( $post->ID, $request );
+		$plan = $this->plans[ $request ]
+			?? $this->planner->plan( $post->ID, $request, $this->followed[ $request ] ?? false );
 
-		unset( $this->plans[ $request ] );
+		unset( $this->plans[ $request ], $this->followed[ $request ] );
 
 		$choices = is_array( $value ) ? (array) ( $value['rsvps'] ?? array() ) : array();
 
@@ -267,6 +277,8 @@ final class Field {
 
 		if ( $event && $current && ! $event->rules()->is_under_way() && $this->planner->is_showable( $event ) ) {
 			$request->set_param( self::FIELD, array( 'pattern' => $this->describe( $current ) ) );
+
+			$this->followed[ $request ] = true;
 		}
 	}
 

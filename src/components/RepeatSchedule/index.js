@@ -43,6 +43,7 @@ import {
 	editablePattern,
 	formatDate,
 	datesChanged,
+	followStart,
 	hasStarted,
 	intervalLabel,
 	matchingChoice,
@@ -50,6 +51,7 @@ import {
 	monthlyChoices,
 	monthlyLabel,
 	repeatField,
+	savedStartOf,
 	summarize,
 	timeAndLength,
 	toRequest,
@@ -201,16 +203,23 @@ const RepeatSchedule = () => {
 	const { saved, edited, status, savedJson, editedJson, savedAllDay, dateTimeStart, dateTimeEnd, timezone, isAllDay } = state;
 	const started = hasStarted( status, savedJson );
 	const isEdited = edited !== saved;
-	// A save that moves an unstarted series' occurrences, or turns all day on or off, replans it from its saved
-	// pattern, as the server does, so that's what the preview asks about. Kept as one object between renders.
-	const followed = useMemo( () => ( { pattern: saved?.pattern } ), [ saved ] );
 	const datesEdited = ! started && Boolean( saved?.pattern ) && ! saved?.ended &&
 		( datesChanged( savedJson, editedJson ) || savedAllDay !== isAllDay );
+	// A save that moves an unstarted series' occurrences, or turns all day on or off, replans it from its saved
+	// pattern, as the server does, with a day it took from the first date moved to the new one. That's what the
+	// panel shows and the preview asks about. Kept as one object between renders.
+	const savedStart = savedStartOf( savedJson );
+	const followed = useMemo(
+		() => ( {
+			pattern: datesEdited ? followStart( saved?.pattern, savedStart, dateTimeStart ) : saved?.pattern,
+		} ),
+		[ saved, datesEdited, savedStart, dateTimeStart ],
+	);
 	const tomorrow = tomorrowIn( timezone );
 	// A change date left from before midnight moves to tomorrow.
 	const editedFrom = isEdited && edited?.from;
 	const from = editedFrom && editedFrom >= tomorrow ? editedFrom : tomorrow;
-	const pattern = isEdited ? edited?.pattern ?? null : editablePattern( saved?.ended ? null : saved?.pattern );
+	const pattern = isEdited ? edited?.pattern ?? null : editablePattern( saved?.ended ? null : followed.pattern );
 	// A scheduled change canceled in this edit stays canceled through later edits.
 	const canceled = isEdited && null === edited?.scheduled;
 	// So do the choices for the RSVPs of removed occurrences.

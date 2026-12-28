@@ -35,13 +35,16 @@ final class Planner {
 	 *
 	 * @since TBD
 	 *
-	 * @param int             $post_id The event's post ID, or 0 for a post not created yet.
-	 * @param WP_REST_Request $request The request.
+	 * @param int             $post_id      The event's post ID, or 0 for a post not created yet.
+	 * @param WP_REST_Request $request      The request.
+	 * @param bool            $follow_start Whether the pattern is the saved one, sent for a save that only moved
+	 *                                      the dates, so a day it took from the first date moves with them. A
+	 *                                      pattern the client sent is stored as sent.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 *
 	 * @return array<string, mixed>|WP_Error The plan, with its `action`, or why the schedule can't be written.
 	 */
-	public function plan( int $post_id, WP_REST_Request $request ): array|WP_Error {
+	public function plan( int $post_id, WP_REST_Request $request, bool $follow_start = false ): array|WP_Error {
 		$value   = $request->get_param( Field::FIELD );
 		$pattern = is_array( $value ) ? ( $value['pattern'] ?? null ) : null;
 		$dates   = $this->request_dates( $post_id, $request );
@@ -97,7 +100,7 @@ final class Planner {
 		$started = $post_id && ( new Event( $post_id ) )->rules()->is_under_way();
 		$plan    = $started
 			? $this->plan_change( new Event( $post_id ), $value, $dates )
-			: $this->plan_replace( $post_id, $value, $dates );
+			: $this->plan_replace( $post_id, $value, $dates, $follow_start );
 
 		// The rules the plan was built on, so a save that changed them in between isn't undone.
 		// Without a post, `Event` would read the global one.
@@ -319,22 +322,30 @@ final class Planner {
 	 *
 	 * @since TBD
 	 *
-	 * @param int                  $post_id The event's post ID, or 0.
-	 * @param array<string, mixed> $value   The field's value, with its pattern, or a null one to stop repeating.
-	 * @param array<string, mixed> $dates   The event's dates in the request.
+	 * @param int                  $post_id      The event's post ID, or 0.
+	 * @param array<string, mixed> $value        The field's value, with its pattern, or null to stop repeating.
+	 * @param array<string, mixed> $dates        The event's dates in the request.
+	 * @param bool                 $follow_start Whether a day the pattern took from the first date moves with it.
 	 *
 	 * @return array<string, mixed>|WP_Error The plan, or why the pattern is invalid.
 	 */
-	protected function plan_replace( int $post_id, array $value, array $dates ): array|WP_Error {
+	protected function plan_replace(
+		int $post_id,
+		array $value,
+		array $dates,
+		bool $follow_start = false
+	): array|WP_Error {
 		$pattern = $value['pattern'];
 		$rows    = array();
 
 		if ( null !== $pattern ) {
 			// The event's own dates give the time and length; those in the pattern are only for a change.
 			$pattern = array_diff_key( $pattern, array_flip( array( 'times', 'duration' ) ) );
-			$before  = ( new Timing( $post_id ? new Event( $post_id ) : null ) )->saved_first();
 
-			// A day the pattern took from the first date moves with it.
+			// Only a saved event's pattern is sent to follow. One the client sent is its choice.
+			$before = $follow_start ? ( new Timing( new Event( $post_id ) ) )->saved_first() : null;
+
+			// A day the saved pattern took from the first date moves with it.
 			if ( $before ) {
 				$pattern = ( new Pattern( $pattern ) )->follow_start( $before, $dates['first'] );
 			}

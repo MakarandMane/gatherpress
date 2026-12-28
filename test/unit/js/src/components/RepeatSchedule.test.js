@@ -412,6 +412,33 @@ describe( 'RepeatSchedule component', () => {
 		expect( screen.getByTestId( 'repeat-preview' ) ).toHaveTextContent( 'null' );
 	} );
 
+	it( 'moves a day taken from the first date with it, as the save will (#3215)', () => {
+		// Saved weekly on Monday from Monday, January 5, 2099; the first date is moved to Thursday, January 8.
+		const saved = { pattern: { ...weekly, starts_on: '2099-01-05' }, showable: true };
+		const thursday = JSON.stringify( { dateTimeStart: '2099-01-08 19:00:00', timezone: 'UTC' } );
+		const moved = { saved, editedJson: thursday, start: '2099-01-08 19:00:00', end: '2099-01-08 20:30:00' };
+
+		mockEditor( moved );
+		const { rerender } = render( <RepeatSchedule /> );
+
+		expect( screen.getByText( 'Every week on Thursday.' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Thursday' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( screen.getByRole( 'button', { name: 'Monday' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		// The preview asks about the pattern the save will store.
+		expect( screen.getByTestId( 'repeat-preview' ) ).toHaveTextContent( '"weekdays":["TH"]' );
+		// Showing it is no edit, so the server still follows the saved pattern itself.
+		expect( mockEditPost ).not.toHaveBeenCalled();
+
+		// An edit starts from the days shown, and what it sends the server stores as sent.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Monday' } ) );
+		expect( lastSaved().pattern.weekdays ).toEqual( [ 'MO', 'TH' ] );
+
+		// A day picked apart from the first date stays where it was.
+		mockEditor( { ...moved, saved: { pattern: { ...weekly, weekdays: [ 'WE' ] }, showable: true } } );
+		rerender( <RepeatSchedule /> );
+		expect( screen.getByText( 'Every week on Wednesday.' ) ).toBeInTheDocument();
+	} );
+
 	it( 'leaves a draft\'s pattern to the server when its occurrences change', () => {
 		mockEditor( { saved: { pattern: weekly, showable: true } } );
 		const { rerender } = render( <RepeatSchedule /> );
