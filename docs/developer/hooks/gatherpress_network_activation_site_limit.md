@@ -37,7 +37,7 @@ add_filter(
 
 ## Files
 
-- [includes/core/classes/class-setup.php:708](https://github.com/GatherPress/gatherpress/blob/develop/includes/core/classes/class-setup.php#L708)
+- [includes/core/classes/class-setup.php:709](https://github.com/GatherPress/gatherpress/blob/develop/includes/core/classes/class-setup.php#L709)
 ```php
 apply_filters(
 			'gatherpress_network_activation_site_limit',
